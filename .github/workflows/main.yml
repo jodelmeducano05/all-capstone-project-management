@@ -1,0 +1,99 @@
+
+name: Capstone Project CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: capstone_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Get Project Files
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql
+
+      - name: Install JavaScript Dependencies
+        run: |
+          if [ -f package.json ]; then
+            if [ -f package-lock.json ]; then
+              npm ci
+            else
+              npm install
+            fi
+          fi
+
+      - name: Build React or Vite
+        run: |
+          if [ -f package.json ]; then
+            npm run build --if-present
+          fi
+
+      - name: Install Python Dependencies
+        run: |
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+
+      - name: Test Python
+        run: |
+          if [ -d tests ]; then
+            pip install pytest
+            python -m pytest
+          fi
+
+      - name: Install PHP Dependencies
+        run: |
+          if [ -f composer.json ]; then
+            composer install --no-interaction
+          fi
+
+      - name: Test PHP
+        run: |
+          if [ -f composer.json ]; then
+            composer run-script --if-present test
+          fi
+
+      - name: JavaScript Tests
+        run: |
+          if [ -f package.json ]; then
+            npm test --if-present
+          fi
+
+      - name: Workflow Complete
+        run: echo "Capstone Project CI completed!"
