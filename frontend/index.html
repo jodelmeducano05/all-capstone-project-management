@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Capstone Project Management System</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- LOGIN PAGE -->
+    <section id="loginPage" class="login-container">
+        <div class="login-box">
+            <h1>CAPSTONE SYSTEM</h1>
+            <p>Project Management System</p>
+
+            <form id="loginForm">
+                <input type="email" id="email"
+                    placeholder="Email Address" required>
+
+                <input type="password" id="password"
+                    placeholder="Password" required>
+
+                <button type="submit">Login</button>
+            </form>
+
+            <p id="loginMessage"></p>
+        </div>
+    </section>
+
+    <!-- MAIN SYSTEM -->
+    <div id="mainSystem" style="display:none;">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <h2>CAPSTONE</h2>
+
+            <nav>
+                <a href="#" data-page="dashboard">Dashboard</a>
+                <a href="#" data-page="projects">Projects</a>
+                <a href="#" data-page="tasks">Tasks</a>
+                <a href="#" data-page="members">Team Members</a>
+                <a href="#" data-page="reports">Reports</a>
+            </nav>
+
+            <button id="logoutButton">Logout</button>
+        </aside>
+
+        <!-- CONTENT -->
+        <main class="main-content">
+
+            <header>
+                <h2>Project Management Workspace</h2>
+                <p>Welcome to Capstone Project Management System</p>
+            </header>
+
+            <!-- DASHBOARD -->
+            <section id="dashboard" class="page">
+                <h1>Dashboard</h1>
+
+                <div class="stats">
+                    <div class="stat-card">
+                        <h3>Total Projects</h3>
+                        <h2 id="totalProjects">0</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <h3>Total Tasks</h3>
+                        <h2 id="totalTasks">0</h2>
+                    </div>
+
+                    <div class="stat-card">
+                        <h3>Team Members</h3>
+                        <h2 id="totalMembers">0</h2>
+                    </div>
+                </div>
+
+                <h3>System Overview</h3>
+                <p>Manage your capstone projects, tasks,
+                    members, and progress in one workspace.</p>
+            </section>
+
+            <!-- PROJECTS -->
+            <section id="projects" class="page" style="display:none;">
+                <h1>Project Management</h1>
+
+                <form id="projectForm">
+                    <input type="text" id="projectName"
+                        placeholder="Project Name" required>
+
+                    <textarea id="projectDescription"
+                        placeholder="Project Description" required></textarea>
+
+                    <button type="submit">Add Project</button>
+                </form>
+
+                <div id="projectList"></div>
+            </section>
+
+            <!-- TASKS -->
+            <section id="tasks" class="page" style="display:none;">
+                <h1>Task Management</h1>
+
+                <form id="taskForm">
+                    <input type="text" id="taskInput"
+                        placeholder="Enter Task Name" required>
+
+                    <button type="submit">Add Task</button>
+                </form>
+
+                <ul id="taskList"></ul>
+            </section>
+
+            <!-- TEAM MEMBERS -->
+            <section id="members" class="page" style="display:none;">
+                <h1>Team Members</h1>
+
+                <form id="memberForm">
+                    <input type="text" id="memberName"
+                        placeholder="Member Name" required>
+
+                    <input type="email" id="memberEmail"
+                        placeholder="Member Email" required>
+
+                    <button type="submit">Add Member</button>
+                </form>
+
+                <div id="memberList"></div>
+            </section>
+
+            <!-- REPORTS -->
+            <section id="reports" class="page" style="display:none;">
+                <h1>Project Reports</h1>
+
+                <div class="report-card">
+                    <h3>Project Summary</h3>
+                    <p>Total Projects: <span id="reportProjects">0</span></p>
+                    <p>Total Tasks: <span id="reportTasks">0</span></p>
+                    <p>Total Members: <span id="reportMembers">0</span></p>
+                </div>
+
+                <button onclick="window.print()">Print Report</button>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
