@@ -1,0 +1,356 @@
+
+/* =================================
+   CAPSTONE PROJECT MANAGEMENT SYSTEM
+   MAIN STYLESHEET
+================================= */
+
+/* GLOBAL */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+:root {
+    --primary: #213359;
+    --secondary: #4ADE80;
+    --background: #f4f7fb;
+    --white: #ffffff;
+    --text: #26344d;
+    --muted: #718096;
+    --border: #e2e8f0;
+}
+
+body {
+    background: var(--background);
+    color: var(--text);
+}
+
+/* LOGIN PAGE */
+.login-container {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #213359, #344f7d);
+    padding: 20px;
+}
+
+.login-box {
+    background: var(--white);
+    width: 100%;
+    max-width: 420px;
+    padding: 40px 35px;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+}
+
+.login-box h1 {
+    color: var(--primary);
+    font-size: 27px;
+    margin-bottom: 10px;
+}
+
+.login-box p {
+    color: var(--muted);
+    margin-bottom: 25px;
+}
+
+input,
+textarea {
+    width: 100%;
+    padding: 13px 15px;
+    margin-bottom: 15px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+    font-size: 14px;
+}
+
+input:focus,
+textarea:focus {
+    border-color: var(--secondary);
+    box-shadow: 0 0 0 3px rgba(74,222,128,0.15);
+}
+
+textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+/* BUTTONS */
+button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary);
+    color: var(--white);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #344f7d;
+    transform: translateY(-2px);
+}
+
+.login-box button {
+    width: 100%;
+    background: var(--secondary);
+    color: #173321;
+}
+
+.login-box button:hover {
+    background: #22c55e;
+}
+
+/* SIDEBAR */
+.sidebar {
+    width: 250px;
+    height: 100vh;
+    position: fixed;
+    left: 0;
+    top: 0;
+    background: var(--primary);
+    color: var(--white);
+    padding: 30px 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar h2 {
+    text-align: center;
+    margin-bottom: 40px;
+    letter-spacing: 2px;
+}
+
+.sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sidebar nav a {
+    color: #dce5f5;
+    text-decoration: none;
+    padding: 14px 15px;
+    border-radius: 8px;
+    transition: 0.3s;
+}
+
+.sidebar nav a:hover {
+    background: var(--secondary);
+    color: var(--primary);
+}
+
+.sidebar #logoutButton {
+    margin-top: auto;
+    background: #e74c3c;
+}
+
+/* MAIN CONTENT */
+.main-content {
+    margin-left: 250px;
+    padding: 35px;
+    min-height: 100vh;
+}
+
+header {
+    background: var(--white);
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 30px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+}
+
+header h2 {
+    color: var(--primary);
+    margin-bottom: 8px;
+}
+
+header p {
+    color: var(--muted);
+}
+
+/* PAGE */
+.page {
+    background: var(--white);
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+}
+
+.page h1 {
+    color: var(--primary);
+    margin-bottom: 25px;
+}
+
+/* DASHBOARD CARDS */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    padding: 25px;
+    background: #f8fafc;
+    border-left: 5px solid var(--secondary);
+    border-radius: 10px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+}
+
+.stat-card h3 {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 15px;
+}
+
+.stat-card h2 {
+    color: var(--primary);
+    font-size: 32px;
+}
+
+/* FORMS */
+#projectForm,
+#taskForm,
+#memberForm {
+    margin-bottom: 25px;
+    max-width: 600px;
+}
+
+/* PROJECT AND MEMBER CARDS */
+#projectList,
+#memberList {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 15px;
+}
+
+#projectList > *,
+#memberList > * {
+    padding: 20px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+/* TASK LIST */
+#taskList {
+    list-style: none;
+    margin-top: 20px;
+}
+
+#taskList li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+#taskList button {
+    background: #e74c3c;
+}
+
+/* REPORTS */
+.report-card {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    padding: 25px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.report-card h3 {
+    color: var(--primary);
+    margin-bottom: 15px;
+}
+
+.report-card p {
+    padding: 8px 0;
+    color: var(--muted);
+}
+
+/* LOGIN MESSAGE */
+#loginMessage {
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+/* RESPONSIVE DESIGN */
+@media (max-width: 900px) {
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .sidebar {
+        width: 210px;
+    }
+
+    .main-content {
+        margin-left: 210px;
+        padding: 20px;
+    }
+}
+
+@media (max-width: 600px) {
+    .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+    }
+
+    .sidebar h2 {
+        margin-bottom: 15px;
+    }
+
+    .sidebar nav {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .sidebar #logoutButton {
+        margin-top: 20px;
+    }
+
+    .main-content {
+        margin-left: 0;
+        padding: 15px;
+    }
+
+    .stats {
+        grid-template-columns: 1fr;
+    }
+
+    .page {
+        padding: 20px;
+    }
+}
+
+/* PRINT REPORT */
+@media print {
+    .sidebar,
+    header,
+    button {
+        display: none;
+    }
+
+    .main-content {
+        margin: 0;
+        padding: 0;
+    }
+
+    .page {
+        box-shadow: none;
+    }
+}
