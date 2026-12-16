@@ -5,7 +5,7 @@
 ========================================== */
 
 // BACKEND API ADDRESS
-const API_URL const API_URL = window.location.origin + "/api";
+const API_URL = "https://backend-production-XXX.up.railway.app/api";
 
 document.addEventListener("DOMContentLoaded", function () {
 
