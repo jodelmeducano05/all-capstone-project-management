@@ -5,7 +5,7 @@
 ========================================== */
 
 // BACKEND API ADDRESS
-const API_URL = "http://127.0.0.1:5000/api";
+const API_URL const API_URL = window.location.origin + "/api";
 
 document.addEventListener("DOMContentLoaded", function () {
 
