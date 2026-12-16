@@ -1,5 +1,6 @@
-
-from flask import Flask, request, jsonify
+import os
+import re
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 import mysql.connector
 from mysql.connector import Error
@@ -8,287 +9,192 @@ from werkzeug.security import generate_password_hash, check_password_hash
 app = Flask(__name__)
 CORS(app)
 
-# DATABASE CONNECTION
+# ---------- DATABASE CONNECTION - RAILWAY READY ----------
 def get_db():
+    # Support both DATABASE_URL and MYSQLHOST style variables
+    db_url = os.environ.get("DATABASE_URL") or os.environ.get("MYSQL_URL")
+    if db_url:
+        # Format: mysql://user:password@host:port/database
+        m = re.match(r"mysql://([^:]+):([^@]+)@([^:]+):(\d+)/(.+)", db_url)
+        if m:
+            user, password, host, port, database = m.groups()
+            return mysql.connector.connect(
+                host=host, user=user, password=password,
+                database=database, port=int(port)
+            )
+
     return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="",
-        database="capstone_db"
+        host=os.environ.get("MYSQLHOST", "localhost"),
+        user=os.environ.get("MYSQLUSER", "root"),
+        password=os.environ.get("MYSQLPASSWORD", ""),
+        database=os.environ.get("MYSQLDATABASE", "capstone_db"),
+        port=int(os.environ.get("MYSQLPORT", 3306))
     )
 
-# HOME ROUTE
+def init_db():
+    try:
+        db = get_db()
+        cursor = db.cursor()
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                full_name VARCHAR(255),
+                email VARCHAR(255) UNIQUE NOT NULL,
+                password VARCHAR(255) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS projects (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                title VARCHAR(255) NOT NULL,
+                description TEXT,
+                status VARCHAR(50) DEFAULT 'pending',
+                user_id INT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS tasks (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                project_id INT,
+                title VARCHAR(255) NOT NULL,
+                status VARCHAR(50) DEFAULT 'todo',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        db.commit()
+        cursor.close()
+        db.close()
+        print("Database initialized")
+    except Error as e:
+        print(f"DB init error: {e}")
+
+# ---------- HOME / HEALTH ----------
 @app.route("/")
 def home():
-    return jsonify({
-        "message": "Capstone Project Management System API",
-        "status": "Running"
-    })
+    return jsonify({"message": "Capstone Project Management System", "status": "Running"})
 
-# DATABASE INITIALIZATION
 @app.route("/api/health")
 def health():
     try:
         db = get_db()
         db.close()
-        return jsonify({"status": "Database connected"})
+        return jsonify({"status": "ok", "db": "connected"})
     except Error as e:
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"status": "error", "db": str(e)}), 500
 
-# REGISTER USER
+# ---------- AUTH ----------
 @app.route("/api/register", methods=["POST"])
 def register():
-    data = request.get_json() or {}
-
-    name = data.get("name")
+    data = request.get_json(force=True, silent=True) or {}
+    full_name = data.get("full_name") or data.get("name") or ""
     email = data.get("email")
     password = data.get("password")
-
-    if not name or not email or not password:
-        return jsonify({"error": "All fields are required"}), 400
-
-    hashed_password = generate_password_hash(password)
-
+    if not email or not password:
+        return jsonify({"error": "Email and password are required"}), 400
     try:
         db = get_db()
         cursor = db.cursor()
-
+        hashed = generate_password_hash(password)
         cursor.execute(
-            "INSERT INTO users (name, email, password) VALUES (%s, %s, %s)",
-            (name, email, hashed_password)
+            "INSERT INTO users (full_name, email, password) VALUES (%s, %s, %s)",
+            (full_name, email, hashed)
         )
-
         db.commit()
         cursor.close()
         db.close()
+        return jsonify({"message": "Account created successfully"}), 201
+    except Error as e:
+        if "Duplicate entry" in str(e):
+            return jsonify({"error": "Email already exists"}), 400
+        return jsonify({"error": str(e)}), 500
 
-        return jsonify({"message": "Registration successful"}), 201
-
-    except Error:
-        return jsonify({"error": "Registration failed. Email may already exist."}), 400
-
-# LOGIN USER
 @app.route("/api/login", methods=["POST"])
 def login():
-    data = request.get_json() or {}
-
+    data = request.get_json(force=True, silent=True) or {}
     email = data.get("email")
     password = data.get("password")
-
     if not email or not password:
         return jsonify({"error": "Email and password are required"}), 400
-
     try:
         db = get_db()
         cursor = db.cursor(dictionary=True)
-
-        cursor.execute(
-            "SELECT * FROM users WHERE email = %s",
-            (email,)
-        )
-
+        cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
         user = cursor.fetchone()
         cursor.close()
         db.close()
-
         if user and check_password_hash(user["password"], password):
             return jsonify({
                 "message": "Login successful",
-                "user": {
-                    "id": user["id"],
-                    "name": user["name"],
-                    "email": user["email"]
-                }
-            })
-
+                "user": {"id": user["id"], "full_name": user["full_name"], "email": user["email"]}
+            }), 200
         return jsonify({"error": "Invalid email or password"}), 401
-
     except Error as e:
         return jsonify({"error": str(e)}), 500
 
-# GET PROJECTS
+# ---------- USERS ----------
+@app.route("/api/users", methods=["GET"])
+def get_users():
+    try:
+        db = get_db()
+        cursor = db.cursor(dictionary=True)
+        cursor.execute("SELECT id, full_name, email, created_at FROM users")
+        users = cursor.fetchall()
+        cursor.close()
+        db.close()
+        return jsonify(users), 200
+    except Error as e:
+        return jsonify({"error": str(e)}), 500
+
+# ---------- PROJECTS ----------
 @app.route("/api/projects", methods=["GET"])
 def get_projects():
     try:
         db = get_db()
         cursor = db.cursor(dictionary=True)
-
-        cursor.execute("SELECT * FROM projects ORDER BY id DESC")
-        projects = cursor.fetchall()
-
+        cursor.execute("SELECT * FROM projects ORDER BY created_at DESC")
+        rows = cursor.fetchall()
         cursor.close()
         db.close()
-
-        return jsonify(projects)
-
+        return jsonify(rows), 200
     except Error as e:
         return jsonify({"error": str(e)}), 500
 
-# ADD PROJECT
 @app.route("/api/projects", methods=["POST"])
-def add_project():
-    data = request.get_json() or {}
-
-    name = data.get("name")
-    description = data.get("description", "")
-
-    if not name:
-        return jsonify({"error": "Project name is required"}), 400
-
-    try:
-        db = get_db()
-        cursor = db.cursor()
-
-        cursor.execute(
-            "INSERT INTO projects (name, description) VALUES (%s, %s)",
-            (name, description)
-        )
-
-        db.commit()
-        project_id = cursor.lastrowid
-
-        cursor.close()
-        db.close()
-
-        return jsonify({
-            "message": "Project added successfully",
-            "id": project_id
-        }), 201
-
-    except Error as e:
-        return jsonify({"error": str(e)}), 500
-
-# GET TASKS
-@app.route("/api/tasks", methods=["GET"])
-def get_tasks():
-    try:
-        db = get_db()
-        cursor = db.cursor(dictionary=True)
-
-        cursor.execute("SELECT * FROM tasks ORDER BY id DESC")
-        tasks = cursor.fetchall()
-
-        cursor.close()
-        db.close()
-
-        return jsonify(tasks)
-
-    except Error as e:
-        return jsonify({"error": str(e)}), 500
-
-# ADD TASK
-@app.route("/api/tasks", methods=["POST"])
-def add_task():
-    data = request.get_json() or {}
-
+def create_project():
+    data = request.get_json(force=True, silent=True) or {}
     title = data.get("title")
-
+    description = data.get("description", "")
+    status = data.get("status", "pending")
+    user_id = data.get("user_id")
     if not title:
-        return jsonify({"error": "Task title is required"}), 400
-
+        return jsonify({"error": "Title is required"}), 400
     try:
         db = get_db()
         cursor = db.cursor()
-
         cursor.execute(
-            "INSERT INTO tasks (title, status) VALUES (%s, %s)",
-            (title, "Pending")
+            "INSERT INTO projects (title, description, status, user_id) VALUES (%s, %s, %s, %s)",
+            (title, description, status, user_id)
         )
-
         db.commit()
-        task_id = cursor.lastrowid
-
         cursor.close()
         db.close()
-
-        return jsonify({
-            "message": "Task added successfully",
-            "id": task_id
-        }), 201
-
+        return jsonify({"message": "Project created"}), 201
     except Error as e:
         return jsonify({"error": str(e)}), 500
 
-# GET TEAM MEMBERS
-@app.route("/api/members", methods=["GET"])
-def get_members():
-    try:
-        db = get_db()
-        cursor = db.cursor(dictionary=True)
+# ---------- SERVE FRONTEND IF EXISTS ----------
+@app.route("/<path:path>")
+def serve_frontend(path):
+    # If your frontend build is in ../frontend or frontend folder, serve it
+    for folder in ["../frontend", "frontend", "../frontend/dist", "static"]:
+        full = os.path.join(os.path.dirname(__file__), folder, path)
+        if os.path.exists(full):
+            return send_from_directory(os.path.join(os.path.dirname(__file__), folder), path)
+    return jsonify({"error": "Not found"}), 404
 
-        cursor.execute("SELECT * FROM members ORDER BY id DESC")
-        members = cursor.fetchall()
-
-        cursor.close()
-        db.close()
-
-        return jsonify(members)
-
-    except Error as e:
-        return jsonify({"error": str(e)}), 500
-
-# ADD TEAM MEMBER
-@app.route("/api/members", methods=["POST"])
-def add_member():
-    data = request.get_json() or {}
-
-    name = data.get("name")
-    email = data.get("email")
-
-    if not name or not email:
-        return jsonify({"error": "Name and email are required"}), 400
-
-    try:
-        db = get_db()
-        cursor = db.cursor()
-
-        cursor.execute(
-            "INSERT INTO members (name, email) VALUES (%s, %s)",
-            (name, email)
-        )
-
-        db.commit()
-        member_id = cursor.lastrowid
-
-        cursor.close()
-        db.close()
-
-        return jsonify({
-            "message": "Team member added successfully",
-            "id": member_id
-        }), 201
-
-    except Error as e:
-        return jsonify({"error": str(e)}), 500
-
-# DASHBOARD SUMMARY
-@app.route("/api/dashboard", methods=["GET"])
-def dashboard():
-    try:
-        db = get_db()
-        cursor = db.cursor()
-
-        cursor.execute("SELECT COUNT(*) FROM projects")
-        projects = cursor.fetchone()[0]
-
-        cursor.execute("SELECT COUNT(*) FROM tasks")
-        tasks = cursor.fetchone()[0]
-
-        cursor.execute("SELECT COUNT(*) FROM members")
-        members = cursor.fetchone()[0]
-
-        cursor.close()
-        db.close()
-
-        return jsonify({
-            "totalProjects": projects,
-            "totalTasks": tasks,
-            "totalMembers": members
-        })
-
-    except Error as e:
-        return jsonify({"error": str(e)}), 500
-
-# RUN SERVER
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    init_db()
+    port = int(os.environ.get("PORT", 8080))
+    app.run(host="0.0.0.0", port=port)
